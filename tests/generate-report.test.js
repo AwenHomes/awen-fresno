@@ -53,6 +53,8 @@ describe("generate-report", () => {
     assert.match(res.body.report, /## Your PG&E Reality/);
     assert.match(res.body.report, /93720/);
     assert.match(res.body.report, /\$260/);
+    assert.match(res.body.report, /expired Dec 31, 2025/);
+    assert.match(res.body.report, /start construction by July 4, 2026 or are finished by the end of 2027/);
   });
 
   it("returns a deterministic report when the API key is missing", async () => {

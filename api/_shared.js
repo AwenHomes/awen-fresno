@@ -96,7 +96,7 @@ REFERENCE DATA:
 - Under NEM 3.0, solar-only systems (without battery) are significantly less financially effective
 - Battery attachment rates jumped from 11% to nearly 70% post-NEM 3.0
 - Federal 30% residential solar tax credit expired Dec 31, 2025
-- In 2026, only lease/PPA structures can access the federal tax credit (Section 48E)
+- In 2026, the federal tax credit is available only through leases and PPAs, and only for projects that start construction by July 4, 2026 or are finished by the end of 2027.
 - Energy community designation can add +10% to the tax credit (total up to 40%)
 - Common problems: systems undersized by salespeople, not enough battery for peak hours (4–9 PM), true-up surprises
 - Properly sized solar + battery with correct financing can lock in monthly payment ~25–30% below current PG&E bill
@@ -334,7 +334,7 @@ ${inEC
     ? `Zip code **${zip}** is on the IRS-designated energy community list used by this report. That designation can add **+10%** to the tax credit (total up to **40%**), and enhanced financing terms can be passed through.`
     : `Zip code **${zip}** is not on the confirmed energy community list used by this report. Nearby areas may qualify, and it is worth a quick check without overpromising.`}
 
-The federal **30%** residential solar tax credit expired Dec 31, 2025. In 2026, only lease/PPA structures can access the federal tax credit (Section 48E). Do not treat any of these figures as a quote.
+The federal **30%** residential solar tax credit expired Dec 31, 2025. In 2026, the federal tax credit is available only through leases and PPAs, and only for projects that start construction by July 4, 2026 or are finished by the end of 2027. Do not treat any of these figures as a quote.
 
 ## What Happens Next
 The next step is to run actual numbers on your specific roof, usage pattern, and rate plan. A 15-minute conversation with someone who designs based on engineering, not sales quotas, is enough to see whether the estimated range holds for your house.

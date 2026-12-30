@@ -1,6 +1,11 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/privacy", "destination": "/index.html" },
+    { "source": "/privacy/", "destination": "/index.html" },
+    { "source": "/terms", "destination": "/index.html" },
+    { "source": "/terms/", "destination": "/index.html" },
+    { "source": "/do-not-sell", "destination": "/index.html" },
+    { "source": "/do-not-sell/", "destination": "/index.html" }
   ],
   "headers": [
     {

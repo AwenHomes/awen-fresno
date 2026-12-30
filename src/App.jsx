@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { Shell }                          from "./components/Shell.jsx";
 import { PrivacyPolicy, TermsOfService, DoNotSell } from "./components/Legal.jsx";
+import { NotFound }                       from "./components/NotFound.jsx";
 import { LoadingScreen }                  from "./components/LoadingScreen.jsx";
 import { StepIntro, StepForm1, StepForm2 } from "./components/Forms.jsx";
 import { StepReport }                     from "./components/Report.jsx";
@@ -22,10 +23,11 @@ export default function App() {
   const [apiError,   setApiError]   = useState("");
 
   // Path-based routing for legal pages
-  const path = window.location.pathname;
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
   if (path === "/privacy")     return <PrivacyPolicy />;
   if (path === "/terms")       return <TermsOfService />;
   if (path === "/do-not-sell") return <DoNotSell />;
+  if (path !== "/") return <NotFound />;
 
   function scrollTop() {
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });

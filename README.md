@@ -34,7 +34,16 @@ UPSTASH_REDIS_REST_URL=<from Upstash dashboard>
 UPSTASH_REDIS_REST_TOKEN=<from Upstash dashboard>
 ```
 
-Create a free Redis database at [console.upstash.com](https://console.upstash.com). This enables per-IP rate limiting: 5 report generations and 3 lead submissions per 10-minute window.
+Create a free Redis database at [console.upstash.com](https://console.upstash.com). This enables per-IP rate limiting: 5 report generations and 3 lead submissions per 10-minute window. If Redis is unreachable or misconfigured, the API logs the error and falls back to an in-memory limiter.
+
+### Lead notification email (server-side)
+```
+RESEND_API_KEY=<your Resend API key>
+LEAD_NOTIFICATION_EMAIL=info@awenenergy.com
+LEAD_FROM_EMAIL=leads@awenenergy.com
+```
+
+A lead is treated as saved if either the Supabase insert or the Resend notification email succeeds. `LEAD_NOTIFICATION_EMAIL` defaults to `info@awenenergy.com`. `LEAD_FROM_EMAIL` defaults to `leads@awenenergy.com`.
 
 ### Optional
 ```
@@ -98,6 +107,7 @@ CREATE TABLE IF NOT EXISTS leads (
   source text,
   consented_at timestamptz,
   consent_text text,
+  consent_version text,
   consent_url text,
   user_agent text,
   created_at timestamptz DEFAULT now()
@@ -127,6 +137,9 @@ ALTER TABLE leads ADD COLUMN IF NOT EXISTS ai_report_generated boolean DEFAULT f
 
 -- TCPA: which contact methods the homeowner consented to
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS consent_methods text;
+
+-- Consent copy version recorded with each lead
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS consent_version text;
 ```
 
 ### Security fix — restrict anonymous inserts:
@@ -145,6 +158,7 @@ npm install
 npm run dev       # http://localhost:5173
 npm run build     # builds to /dist
 npm run preview   # preview the build locally
+npm test          # run API and content tests
 ```
 
 ## What's Included
@@ -164,8 +178,9 @@ src/
     ThankYou.jsx            — Confirmation + auto-redirect to Calendly
 api/
   _shared.js                — Shared validation, sanitization, prompt builder (server-side)
-  generate-report.js        — Vercel serverless: validates inputs, builds prompt, calls Claude
-  submit-lead.js            — Vercel serverless: validates + sanitizes leads, inserts into Supabase
+  generate-report.js        — Vercel serverless: validates inputs, builds prompt, calls Claude, falls back to a deterministic report
+  submit-lead.js            — Vercel serverless: validates + sanitizes leads, saves to Supabase and/or emails via Resend
+  health.js                 — Public health check: ok/degraded plus Redis and Supabase booleans
 vercel.json                 — SPA routing + security headers (CSP, HSTS, X-Frame-Options)
 ```
 

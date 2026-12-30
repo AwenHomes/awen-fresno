@@ -29,22 +29,33 @@ export async function generateReport(inputs) {
   return data.report;
 }
 
+const LEAD_FALLBACK =
+  "We couldn't save your request. Please email info@awenenergy.com and we will follow up.";
+
 /* ── Lead submission (via server-side Vercel function) ─────── */
 export async function submitLead(payload) {
+  let res;
   try {
-    const res = await fetch("/api/submit-lead", {
+    res = await fetch("/api/submit-lead", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-
-    if (res.status === 429) {
-      // Silently handle rate limit — lead form still proceeds
-      return;
-    }
-
-    // Silent fail for other errors — don't block the user flow
   } catch {
-    // Network error — silent fail
+    throw new Error(LEAD_FALLBACK);
   }
+
+  if (res.status === 429) {
+    throw new Error("You've submitted several requests recently. Please wait a few minutes and try again, or email info@awenenergy.com.");
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success !== true) {
+    const detail = Array.isArray(data.details) && data.details.length
+      ? ` ${data.details.join(" ")}`
+      : "";
+    throw new Error((data.error || LEAD_FALLBACK) + detail);
+  }
+
+  return data;
 }

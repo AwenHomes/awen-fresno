@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { D } from "../constants.js";
 import { sanitize, submitLead } from "../api.js";
+import { CONSENT_TEXT, CONSENT_VERSION } from "../consent.js";
 import { CostProjectionChart } from "./CostChart.jsx";
 
 /* ── Inline bold parser ───────────────────────────────────── */
@@ -72,9 +73,6 @@ export function MarkdownReport({ content }) {
   return <div style={{ paddingTop: 4 }}>{elements}</div>;
 }
 
-/* ── TCPA disclosure text ─────────────────────────────────── */
-const TCPA_INTRO = "By checking the applicable boxes below, I provide my prior express written consent to allow Awen Energy LLC to contact me at the phone number and/or email address I provided above for marketing purposes regarding solar energy products and services, using the specific methods I select. Awen Energy LLC may use automated telephone dialing systems, prerecorded or artificial voice messages, and/or automated text messages (SMS/MMS). I understand that:";
-
 /* ── Lead capture form ────────────────────────────────────── */
 export function LeadCaptureForm({ inputs, onSubmit }) {
   const [name,  setName]  = useState("");
@@ -104,29 +102,37 @@ export function LeadCaptureForm({ inputs, onSubmit }) {
     setBusy(true);
 
     const methods = [cCall && "call", cText && "text", cMail && "email"].filter(Boolean).join(", ");
-    await submitLead({
-      name:                sanitize(name),
-      email:               sanitize(email).toLowerCase(),
-      phone:               sanitize(phone),
-      state:               "California",
-      city:                "Fresno",
-      zip_code:            String(inputs.zipCode || ""),
-      monthly_bill:        inputs.monthlyBill,
-      home_sqft:           inputs.squareFootage || "",
-      home_age:            inputs.homeAge || "",
-      solar_status:        inputs.solarStatus || "",
-      frustrations:        Array.isArray(inputs.frustrations) ? inputs.frustrations.join("; ") : "",
-      consent_methods:     methods,
-      consented_at:        new Date().toISOString(),
-      consent_text:        TCPA_INTRO,
-      consent_url:         window.location.href,
-      user_agent:          navigator.userAgent,
-      source:              "fresno-ai-report",
-      ai_report_generated: true,
-    });
-
-    setBusy(false);
-    onSubmit();
+    try {
+      await submitLead({
+        name:                sanitize(name),
+        email:               sanitize(email).toLowerCase(),
+        phone:               sanitize(phone),
+        state:               "California",
+        city:                "Fresno",
+        zip_code:            String(inputs.zipCode || ""),
+        monthly_bill:        inputs.monthlyBill,
+        home_sqft:           inputs.squareFootage || "",
+        home_age:            inputs.homeAge || "",
+        solar_status:        inputs.solarStatus || "",
+        frustrations:        Array.isArray(inputs.frustrations) ? inputs.frustrations.join("; ") : "",
+        consent_methods:     methods,
+        consented_at:        new Date().toISOString(),
+        consent_text:        CONSENT_TEXT,
+        consent_version:     CONSENT_VERSION,
+        consent_url:         window.location.href,
+        user_agent:          navigator.userAgent,
+        source:              "fresno-ai-report",
+        ai_report_generated: true,
+      });
+      onSubmit();
+    } catch (err) {
+      setErrs(p => ({
+        ...p,
+        submit: err.message || "We couldn't save your request. Please email info@awenenergy.com and we will follow up.",
+      }));
+    } finally {
+      setBusy(false);
+    }
   }
 
   const inp = { width: "100%", background: D.bg, borderRadius: 10, padding: "12px 14px", fontSize: 16, color: D.white, fontFamily: "'Outfit', sans-serif" };
@@ -179,7 +185,7 @@ export function LeadCaptureForm({ inputs, onSubmit }) {
 
       {/* TCPA block */}
       <div style={{ background: D.bg, border: `1px solid ${D.border}`, borderRadius: 10, padding: "20px", marginBottom: 20 }}>
-        <p style={{ color: D.textSub, fontSize: 12, lineHeight: 1.75, marginBottom: 16 }}>{TCPA_INTRO}</p>
+        <p style={{ color: D.textSub, fontSize: 12, lineHeight: 1.75, marginBottom: 16 }}>{CONSENT_TEXT}</p>
         <ul style={{ color: D.textMuted, fontSize: 12, lineHeight: 1.7, marginBottom: 16, paddingLeft: 18 }}>
           <li>My consent is not a condition of any purchase</li>
           <li>Message frequency varies; standard message and data rates may apply</li>
@@ -190,7 +196,7 @@ export function LeadCaptureForm({ inputs, onSubmit }) {
         </ul>
 
         <p style={{ color: D.white, fontSize: 13, fontWeight: 700, marginBottom: 14 }}>
-          How may Awen Energy LLC contact you?
+          How may Awen Energy contact you?
         </p>
         <ChkRow id="call" label="Phone calls — including calls using an automated dialing system or prerecorded messages" checked={cCall} setChecked={setCCall} />
         <ChkRow id="text" label="Text messages / SMS — including automated text messages" checked={cText} setChecked={setCText} />
@@ -210,6 +216,18 @@ export function LeadCaptureForm({ inputs, onSubmit }) {
         <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>, and{" "}
         <a href="/do-not-sell" target="_blank" rel="noopener noreferrer">Do Not Sell or Share My Personal Information</a>.
       </p>
+
+      {errs.submit && (
+        <p style={{ color: D.red, fontSize: 13, lineHeight: 1.6, marginBottom: 16 }}>
+          {errs.submit}
+          {!errs.submit.includes("info@awenenergy.com") && (
+            <> Please email <a href="mailto:info@awenenergy.com">info@awenenergy.com</a> and we will follow up.</>
+          )}
+          {errs.submit.includes("info@awenenergy.com") && (
+            <> <a href="mailto:info@awenenergy.com">Email info@awenenergy.com</a></>
+          )}
+        </p>
+      )}
 
       <button
         className="btn-primary" onClick={handleSubmit} disabled={busy}

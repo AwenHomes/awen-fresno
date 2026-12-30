@@ -94,7 +94,7 @@ export function Shell({ topRef, children }) {
           ))}
         </div>
         <p style={{ fontSize: 11, color: D.textMuted, lineHeight: 1.8, maxWidth: 560, margin: "0 auto" }}>
-          © {new Date().getFullYear()} Awen Energy LLC. Projections are estimates based on publicly available PG&E
+          © {new Date().getFullYear()} Awen Energy. Projections are estimates based on publicly available PG&E
           rate data and historical rate increase trends. Actual future rates may vary. This tool is for educational
           purposes and does not constitute financial advice. Solar savings depend on system size, design, orientation,
           usage, and financing terms.
@@ -125,7 +125,7 @@ export function LegalShell({ title, children }) {
       </main>
 
       <footer style={{ background: D.card, borderTop: `1px solid ${D.border}`, padding: "24px", textAlign: "center" }}>
-        <p style={{ fontSize: 11, color: D.textMuted }}>© {new Date().getFullYear()} Awen Energy LLC</p>
+        <p style={{ fontSize: 11, color: D.textMuted }}>© {new Date().getFullYear()} Awen Energy</p>
       </footer>
     </div>
   );

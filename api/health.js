@@ -1,60 +1,40 @@
-// Diagnostic endpoint — visit /api/health in your browser to check what's working.
+import { isRedisReachable } from "./_ratelimit.js";
+import { fetchWithTimeout } from "./_http.js";
 
-export default async function handler(req, res) {
-  const checks = {};
-
-  // 1. Is the Anthropic API key set?
-  const apiKey = process.env.ANTHROPIC_API_KEY || process.env.VITE_ANTHROPIC_API_KEY;
-  const apiKeySource = process.env.ANTHROPIC_API_KEY ? "ANTHROPIC_API_KEY" : process.env.VITE_ANTHROPIC_API_KEY ? "VITE_ANTHROPIC_API_KEY" : null;
-  checks.ANTHROPIC_API_KEY = apiKey
-    ? `SET via ${apiKeySource} (starts with "${apiKey.slice(0, 7)}...")`
-    : "MISSING — add ANTHROPIC_API_KEY to Vercel environment variables";
-
-  // 2. Can we reach the Anthropic API?
-  try {
-    const testRes = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey || "missing",
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-6",
-        max_tokens: 16,
-        messages: [{ role: "user", content: "Say OK" }],
-      }),
-    });
-
-    if (testRes.ok) {
-      checks.ANTHROPIC_API_TEST = "SUCCESS — API key works and model is valid";
-    } else {
-      const errText = await testRes.text().catch(() => "");
-      checks.ANTHROPIC_API_TEST = `FAILED (status ${testRes.status}) — ${errText.slice(0, 300)}`;
-    }
-  } catch (err) {
-    checks.ANTHROPIC_API_TEST = `NETWORK ERROR — ${err.message}`;
-  }
-
-  // 3. Supabase configured?
+async function isSupabaseReachable() {
   const sbUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const sbKey = process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_KEY;
-  checks.SUPABASE_URL = sbUrl ? "SET" : "MISSING";
-  checks.SUPABASE_KEY = sbKey ? "SET" : "MISSING";
+  if (!sbUrl || !sbKey) return false;
+  try {
+    const res = await fetchWithTimeout(`${sbUrl.replace(/\/$/, "")}/rest/v1/`, {
+      method: "GET",
+      headers: {
+        apikey: sbKey,
+        Authorization: `Bearer ${sbKey}`,
+      },
+    }, 3000);
+    // Any HTTP response means the host resolved and accepted a connection.
+    return res.status > 0;
+  } catch (err) {
+    console.error("Supabase health probe failed:", err?.message || err);
+    return false;
+  }
+}
 
-  // 4. Upstash configured?
-  checks.UPSTASH_REDIS_REST_URL = process.env.UPSTASH_REDIS_REST_URL ? "SET" : "NOT SET (rate limiting disabled — this is OK)";
-  checks.UPSTASH_REDIS_REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN ? "SET" : "NOT SET (rate limiting disabled — this is OK)";
+export default async function handler(req, res) {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.setHeader("Allow", "GET, HEAD");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
 
-  // 5. ALLOWED_ORIGIN
-  checks.ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "NOT SET (all origins allowed — this is OK for now)";
+  const [redis, supabase] = await Promise.all([
+    isRedisReachable(),
+    isSupabaseReachable(),
+  ]);
 
-  // 6. Deploy version marker
-  checks.DEPLOY_TIMESTAMP = new Date().toISOString();
-
+  const status = redis && supabase ? "ok" : "degraded";
   res.setHeader("Content-Type", "application/json");
-  return res.status(200).json({
-    status: "Health check complete — review each item below",
-    checks,
-  });
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method === "HEAD") return res.status(200).end();
+  return res.status(200).json({ status, redis, supabase });
 }
